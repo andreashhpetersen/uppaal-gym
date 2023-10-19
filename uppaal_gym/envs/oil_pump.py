@@ -1,3 +1,6 @@
+import numpy as np
+import gymnasium as gym
+
 
 class OilPumpEnv(gym.Env):
     metadata = { 'render_modes': [] }
