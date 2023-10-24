@@ -11,8 +11,8 @@ class BouncingBallEnv(gym.Env):
     ):
 
         self.observation_space = gym.spaces.Box(
-            low=np.array([0, -25], dtype=np.float32),
-            high=np.array([50, 25], dtype=np.float32),
+            low=np.array([0, -20], dtype=np.float32),
+            high=np.array([15, 20], dtype=np.float32),
         )
         self.action_space = gym.spaces.Discrete(2)
         self.unlucky = unlucky
@@ -51,9 +51,6 @@ class BouncingBallEnv(gym.Env):
         p, v = s
         if not self.is_safe(s):
             return []
-
-        if p < 4:
-            return [0]
 
         return [0, 1]
 
@@ -104,7 +101,7 @@ class BouncingBallEnv(gym.Env):
         new_p = p + (v * self.ts) + 0.5 * (G * np.square(self.ts))
 
         # ball bounces!
-        if new_p <= 0.0 and v < 0.0:
+        if new_p <= 0.0:
 
             # solve for t when p == 0
             D = np.sqrt(np.square(v) - (2 * self.G * p))
