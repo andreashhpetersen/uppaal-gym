@@ -1,4 +1,6 @@
+from gymnasium.envs.registration import register
 from .envs import *
+
 
 register(
     id='BouncingBall-v0',

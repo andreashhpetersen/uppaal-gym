@@ -1,5 +1,3 @@
-from gymnasium.envs.registration import register
-
 from .bouncing_ball import BouncingBallEnv
 from .random_walk import RandomWalkEnv
 from .cruise_control import CruiseControlEnv
