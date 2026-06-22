@@ -100,12 +100,11 @@ If you use `uppaal-gym` in your research, please cite:
   author    = {Høeg-Petersen, Andreas Holck},
   title     = {uppaal-gym: Gymnasium Environments for UPPAAL Hybrid-System Benchmarks},
   year      = {2026},
-  url       = {https://github.com/andreashhpetersen/uppaal-gym},
+  doi       = {10.5281/zenodo.20798359},
+  url       = {https://doi.org/10.5281/zenodo.20798359},
   version   = {1.0.0},
 }
 ```
-
-A Zenodo DOI will be added here after the first tagged release. To register: go to [zenodo.org](https://zenodo.org), sign in with GitHub, enable the repository, then create a GitHub release tagged `v1.0.0`. Zenodo mints a DOI automatically and the BibTeX above will update with it.
 
 ## License
 
