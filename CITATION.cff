@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata below."
+type: software
+title: "uppaal-gym: Gymnasium Environments for UPPAAL Hybrid-System Benchmarks"
+version: 1.0.0
+date-released: 2026-06-22
+authors:
+  - family-names: Høeg-Petersen
+    given-names: Andreas Holck
+    email: andreashhpetersen@me.com
+    orcid: "https://orcid.org/0009-0003-7829-7318"
+license: MIT
+repository-code: "https://github.com/andreashhpetersen/uppaal-gym"
+url: "https://github.com/andreashhpetersen/uppaal-gym"
+keywords:
+  - reinforcement-learning
+  - gymnasium
+  - UPPAAL
+  - hybrid-systems
+  - formal-methods
+  - benchmark
+abstract: >-
+  uppaal-gym provides Gymnasium-compatible reinforcement learning environments
+  based on classic UPPAAL hybrid-system benchmark models, including a bouncing
+  ball, cruise control, DC-DC boost converter, oil pump, random walk, and
+  spiral navigation task. Each environment exposes the standard Gymnasium API
+  and additional methods for safe action enumeration and stateless transitions,
+  making the package suitable for research in safe RL and formal methods.

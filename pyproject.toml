@@ -3,24 +3,45 @@ requires = ['hatchling']
 build-backend = 'hatchling.build'
 
 [project]
-name = "uppaal_gym"
-version = "0.0.1"
+name = "uppaal-gym"
+version = "1.0.0"
 authors = [
-  { name="Andreas Holck Høeg-Petersen", email="ahhp@cs.aau.dk" },
+  { name="Andreas Holck Høeg-Petersen", email="andreashhpetersen@me.com" },
 ]
-description = "A bunch of UPPAAL models implemented as Gymnasium environments to allow interfacing with RL libraries such as stable_baselines3"
+description = "Gymnasium environments for UPPAAL hybrid-system benchmark models"
 readme = "README.md"
-requires-python = ">=3.7"
+license = { file = "LICENSE" }
+requires-python = ">=3.8"
+keywords = [
+    "reinforcement-learning",
+    "gymnasium",
+    "UPPAAL",
+    "hybrid-systems",
+    "formal-methods",
+    "control-theory",
+    "benchmark",
+]
 classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
 ]
 dependencies = [
     'numpy',
     'gymnasium',
+    'matplotlib',
+    'scipy',
 ]
 
 [project.urls]
 "Homepage" = "https://github.com/andreashhpetersen/uppaal-gym"
+"Source" = "https://github.com/andreashhpetersen/uppaal-gym"
 "Bug Tracker" = "https://github.com/andreashhpetersen/uppaal-gym/issues"
