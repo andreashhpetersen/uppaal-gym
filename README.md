@@ -77,6 +77,20 @@ next_state, reward, terminated = env.step_from(obs, action)
 
 The original UPPAAL model files (`.xml`) for each environment are included in the [`models/`](models/) directory. UPPAAL is available at [uppaal.org](https://uppaal.org/).
 
+### Deviations from the original models
+
+The gym environments are faithful adaptations but include deliberate deviations where necessary for use as RL benchmarks.
+
+**BouncingBall-v0** — The initial position range is [8, 10) rather than the original [7, 10). States in [7, 8) cannot be guaranteed safe even under a perfect strategy, so they are excluded to ensure the task is feasible.
+
+**CruiseControl-v0** — Two differences: (1) the sensor range is doubled from 100 to 200 to give the agent more time to react when the front car reappears; (2) the minimum velocity of the front car is −8 instead of −10, matching the observation space used in experiments.
+
+**DCDCBoostConverter-v0** — Several differences: (1) `x1` and `x2` are initialised at their target values (0.35 A, 15 V) rather than 0, since starting at 0 immediately violates the safety constraints; (2) the load resistance `R` is initialised at 73 Ω and may vary over [30, 200] Ω with fluctuations of ±30 per step, compared to [60, 80] Ω and ±10 in the original — this substantially increases task difficulty; (3) the safety region is widened to `x1 ∈ [0, 4]`, `x2 ∈ [14.5, 15.5]` from the tighter query targets `x1 ∈ [0, 0.7]`, `x2 ∈ [14.8, 15.2]` used in the original model.
+
+**OilPump-v0** — The consumption schedule, fluctuation range, inflow rate, latency, and time step all match the original exactly. The only deviation is in the termination condition: in the original model, a safety violation resets the oil volume to 10 and increments a death counter so the run continues; in the gym, a violation terminates the episode.
+
+**RandomWalk-v0** — No significant deviations. The UPPAAL model has been updated to use the same step sizes (Δd: 0.17 fast, 0.10 slow; Δt: 0.05 fast, 0.12 slow) and noise magnitude (±0.04) as the gym implementation. Action indices also match: 0 = slow, 1 = fast.
+
 ## Citation
 
 If you use `uppaal-gym` in your research, please cite:

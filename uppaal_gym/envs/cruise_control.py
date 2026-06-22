@@ -67,12 +67,11 @@ class CruiseControlEnv(gym.Env):
         if not self.is_safe(state):
             return []
 
-        allowed_actions = [0]
+        allowed_actions = [2]
         if v_ego > self.v_ego_min:
-            allowed_actions.append(1)
-
+            allowed_actions.append(0)
         if v_ego < self.v_ego_max:
-            allowed_actions.append(2)
+            allowed_actions.append(1)
 
         return allowed_actions
 
