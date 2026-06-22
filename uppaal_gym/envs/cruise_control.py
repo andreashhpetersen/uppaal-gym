@@ -7,15 +7,15 @@ class CruiseControlEnv(gym.Env):
     NEU = 0
     ACC = 2
 
-    def __init__(self, render_mode=None, unlucky=False):
+    def __init__(self, render_mode=None, unlucky=False, max_steps=120):
         self.unlucky = unlucky
 
         self.observation_space = gym.spaces.Box(
-            low=np.array([-10., -8., 0.], dtype=np.float32),
-            high=np.array([20., 20., 200.], dtype=np.float32)
+            low=np.array([-10., -8., -20], dtype=np.float32),
+            high=np.array([20., 20., 220.], dtype=np.float32)
         )
         self.action_space = gym.spaces.Discrete(3)
-        self.action_to_acceleration = [self.DEC, self.NEU, self.ACC]
+        self.action_to_acceleration = [self.DEC, self.ACC, self.NEU]
 
         # dynamics
         self.v_ego_max = 20.
@@ -34,8 +34,14 @@ class CruiseControlEnv(gym.Env):
         # track total distance
         self.total_distance = 10.
 
+        self.max_steps = max_steps
+        self.n_steps = 0
+
     def _get_obs(self):
-        return [ self.v_ego, self.v_front, self.distance ]
+        return np.array(
+            [self.v_ego, self.v_front, self.distance],
+            dtype=np.float32
+        )
 
     def _get_info(self):
         return {}
@@ -47,6 +53,7 @@ class CruiseControlEnv(gym.Env):
         self.v_front = 0.
         self.distance = 10.
         self.total_distance = 10.
+        self.n_steps = 0
 
         return self._get_obs(), self._get_info()
 
@@ -79,32 +86,18 @@ class CruiseControlEnv(gym.Env):
         self.v_front = v_front
         self.distance = distance
 
-        self.total_distance += self.distance
-        reward = -(self.total_distance / 10000) - (terminated * 1000)
+        self.n_steps += 1
+        reward = -10_000 if not self.is_safe(nstate) else -distance
 
-        return nstate, reward, terminated, False, self._get_info()
+        if self.n_steps >= self.max_steps:
+            terminated = True
+
+        return self._get_obs(), reward, terminated, False, self._get_info()
 
     def _step(self, state, action):
         v_ego, v_front, distance = state
 
         old_vel = v_front - v_ego
-
-        front_acc = self.get_front_acceleration(state)
-
-        if distance <= self.max_sensor_distance:
-            front_change = self.speed_limit(
-                self.v_front_min,
-                self.v_front_max,
-                v_front,
-                front_acc
-            )
-            v_front += front_change
-        else:
-            if front_acc < v_ego:
-                distance = 200
-                # maybe other stuff here as well
-            else:
-                v_front = 0
 
         ego_change = self.speed_limit(
             self.v_ego_min,
@@ -114,14 +107,33 @@ class CruiseControlEnv(gym.Env):
         )
         v_ego += ego_change
 
-        new_vel = v_front - v_ego
-        distance += (old_vel + new_vel) / 2
-        distance = min(distance, self.max_sensor_distance + 1)
+        if distance <= self.max_sensor_distance:
+            front_acc = self.get_front_acceleration(state)
+            front_change = self.speed_limit(
+                self.v_front_min,
+                self.v_front_max,
+                v_front,
+                front_acc
+            )
+            v_front += front_change
 
-        terminated = distance <= 0
+            new_vel = v_front - v_ego
+            distance += (old_vel + new_vel) / 2
+            distance = min(distance, self.max_sensor_distance + 1)
 
-        # this is just to return something, but it is overwritten in step()
-        reward = 0
+        elif np.random.random() < 0.5 and v_ego > self.v_front_min:
+            v_front = np.random.choice(
+                np.arange(self.v_front_min, v_ego + 1)
+            )
+            distance = self.max_sensor_distance
+        else:
+            v_front = self.NEU
+            distance = self.max_sensor_distance + 1
+
+        # return values
+        state = (v_ego, v_front, distance)
+        terminated = not self.is_safe(state)
+        reward = 0  # this is just to return something, but it is overwritten in step()
 
         return (v_ego, v_front, distance), reward, terminated
 
@@ -139,12 +151,13 @@ class CruiseControlEnv(gym.Env):
         return self.action_to_acceleration[action]
 
     def get_front_acceleration(self, state):
+        v_ego, v_front, distance = state
+
         # it's unlucky if the front car are always backing
         if self.unlucky:
-            return self.DEC
+            return self.DEC if v_front > self.v_front_min else self.NEU
 
         # otherwise just sample a random action
-        v_ego, v_front, distance = state
         if distance <= self.max_sensor_distance:
             return np.random.choice(self.action_to_acceleration)
 

@@ -3,7 +3,7 @@ import gymnasium as gym
 
 
 class OilPumpEnv(gym.Env):
-    metadata = { 'render_modes': [] }
+    metadata = { 'render_modes': ['rgb_array'] }
 
     OFF = 0
     ON = 1
@@ -11,7 +11,7 @@ class OilPumpEnv(gym.Env):
     def __init__(self, render_mode=None, unlucky=False):
 
         self.observation_space = gym.spaces.Box(
-            low=np.array([0, 0, 0, 0], dtype=np.float32),
+            low=np.array([0, 0, 0, -20], dtype=np.float32),
             high=np.array([20, 30, 1, 2], dtype=np.float32)
         )
         self.action_space = gym.spaces.Discrete(2)
@@ -47,9 +47,6 @@ class OilPumpEnv(gym.Env):
         self.p = 0.
         self.l = 0.
 
-        self.elapsed = 0.
-        self.accumulated_v = 0.
-
         return self._get_obs(), self._get_info()
 
     def is_safe(self, state):
@@ -59,9 +56,13 @@ class OilPumpEnv(gym.Env):
     def allowed_actions(self, state):
         return [0, 1] if self.is_safe(state) else []
 
-    def reward(self, state):
-        elapsed = self.elapsed if self.elapsed > 0 else self.time_step
-        return (self.time_step / elapsed) * self.accumulated_v
+    def reward(self, state=None):
+        if state is None:
+            state = self._get_obs()
+
+        _, v, _, _ = state
+        # return -v
+        return -(1000 if (v < self.v_min or v > self.v_max) else v)
 
     def step(self, action):
         nstate = self._step(self._get_obs(), action)
@@ -72,13 +73,10 @@ class OilPumpEnv(gym.Env):
         self.p = p
         self.l = l
 
-        self.accumulated_v += v
-        self.elapsed += self.time_step
-
-        reward = self.reward(nstate)
+        reward = self.reward()
         terminated = not self.is_safe(nstate)
 
-        return nstate, reward, terminated, False, self._get_obs()
+        return self._get_obs(), reward, terminated, False, self._get_info()
 
     def step_from(self, state, action):
         nstate = self._step(state, action)
@@ -93,29 +91,28 @@ class OilPumpEnv(gym.Env):
             l = self.latency
 
         td = t
-        fluctuation_updated = False
-        fluctuation = self._get_random()
-        while td < t + self.time_step:
 
-            # update fluctuation if we are over halway there
-            if td >= t + self.time_step / 2:
-                if not fluctuation_updated:
-                    fluctuation = self._get_random()
-                    fluctuation_updated = True
-
-            time_step = min(
-                t + self.time_step - td,
-                self.next_rate_change(td) - td
-            )
+        fluct1, fluct2 = self._get_random(), self._get_random()
+        while td < t + self.time_step / 2:
+            time_step = min(t + self.time_step/2 - td, self.next_rate_change(td) -td)
             consumption = self.consumption_rate(td)
             if consumption > 0:
-                consumption += fluctuation
+                consumption += fluct1
+
+            v = v - consumption * time_step
+            td += time_step
+
+        while td < t + self.time_step:
+            time_step = min(t + self.time_step - td, self.next_rate_change(td) -td)
+            consumption = self.consumption_rate(td)
+            if consumption > 0:
+                consumption += fluct2
 
             v = v - consumption * time_step
             td += time_step
 
         td = td % 20
-        l -= self.time_step
+        l = l - self.time_step
         if p == self.ON:
             v += self.inflow * self.time_step
 
@@ -132,7 +129,7 @@ class OilPumpEnv(gym.Env):
         if t < 8:
             return 0
         if t < 10:
-            return 2.5
+            return 1.2
         if t < 12:
             return 2.5
         if t < 14:
@@ -144,6 +141,13 @@ class OilPumpEnv(gym.Env):
         return 0
 
     def _get_random(self):
+        if self.unlucky:
+            middle = self.v_min + ((self.v_max - self.v_min) / 2)
+            if self.v <= middle:
+                return self.fluctuation
+            else:
+                return -self.fluctuation
+
         return np.random.random() * (self.fluctuation * 2) - self.fluctuation
 
     def _get_obs(self):

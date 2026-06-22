@@ -8,9 +8,10 @@ class RandomWalkEnv(gym.Env):
     FAST = 1
 
     def __init__(self, render_mode=None, unlucky=False):
+        self.dtype = np.float32
         self.observation_space = gym.spaces.Box(
-            low=np.array([0., 0.], dtype=np.float32),
-            high=np.array([1.2, 1.2], dtype=np.float32)
+            low=np.array([0., 0.], dtype=self.dtype),
+            high=np.array([1.2, 1.2], dtype=self.dtype)
         )
         self.action_space = gym.spaces.Discrete(2)
 
@@ -28,7 +29,7 @@ class RandomWalkEnv(gym.Env):
         self.unlucky = unlucky
 
     def _get_obs(self):
-        return [self.x, self.t]
+        return np.array([self.x, self.t], dtype=self.dtype)
 
     def _get_info(self):
         return {}
@@ -89,4 +90,4 @@ class RandomWalkEnv(gym.Env):
         return (nx, nt), -cost, terminated
 
     def _get_random(self):
-        return self.eps + np.random.random() * (self.eps * 2)
+        return self.eps - np.random.random() * (self.eps * 2)

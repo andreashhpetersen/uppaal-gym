@@ -3,7 +3,7 @@ import gymnasium as gym
 
 
 class BouncingBallEnv(gym.Env):
-    metadata = { 'render_modes': [] }
+    metadata = { 'render_modes': ['rgb_array'] }
 
     def __init__(
         self, render_mode=None, ts_size=0.3,
@@ -22,8 +22,19 @@ class BouncingBallEnv(gym.Env):
         self.max_n_steps = max_n_steps
         self.render_mode = render_mode
 
-    def _get_obs(self):
+    @property
+    def state(self):
         return np.array([self.p, self.v], dtype=np.float32)
+
+    @state.setter
+    def state(self, value):
+        value = value.reshape(2,)
+        p, v = value
+        self.p = p
+        self.v = v
+
+    def _get_obs(self):
+        return self.state
 
     def _get_info(self):
         return { 'time': self.time }
@@ -34,7 +45,7 @@ class BouncingBallEnv(gym.Env):
         self.time = 0.0
         self.steps_taken = 0
 
-        self.p = 7 + self.np_random.uniform(0, 3)
+        self.p = 8 + self.np_random.uniform(0, 2)
         self.v = 0.0
 
         # for rendering
@@ -67,6 +78,7 @@ class BouncingBallEnv(gym.Env):
         self.time += self.ts
         self.steps_taken += 1
         truncated = self.steps_taken >= self.max_n_steps
+        terminated = terminated or truncated
 
         self.p, self.v = new_state
 
@@ -98,7 +110,7 @@ class BouncingBallEnv(gym.Env):
 
         # new candidate state
         new_v = v + (self.ts * self.G)
-        new_p = p + (v * self.ts) + 0.5 * (G * np.square(self.ts))
+        new_p = p + (v * self.ts) + 0.5 * (self.G * np.square(self.ts))
 
         # ball bounces!
         if new_p <= 0.0:
@@ -127,6 +139,8 @@ class BouncingBallEnv(gym.Env):
                 new_v = new_v + dt * self.G if new_p > 0 else 0
 
         reward = -1 * action - 1000 * terminated
+        if isinstance(reward, np.ndarray):
+            reward = reward.item()
 
         return (new_p, new_v), reward, terminated
 

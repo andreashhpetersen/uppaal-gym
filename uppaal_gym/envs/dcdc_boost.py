@@ -7,7 +7,7 @@ from gymnasium.envs.classic_control import utils
 
 
 class DCDCBoostConverterEnv(gym.Env):
-    metadata = { 'render_mode': [] }
+    metadata = { 'render_modes': [] }
 
     # hybrid states
     D1U1 = 0
@@ -25,8 +25,8 @@ class DCDCBoostConverterEnv(gym.Env):
         self.action_space = gym.spaces.Discrete(2)
 
         # state variables
-        self.x1 = 0.
-        self.x2 = 0.
+        self.x1 = 0.35
+        self.x2 = 15.0
         self.R = 73.
 
         # hybrid state
@@ -74,8 +74,8 @@ class DCDCBoostConverterEnv(gym.Env):
         super().reset(seed=seed)
 
         self.dist = 0.
-        self.x1 = 0.
-        self.x2 = 0.
+        self.x1 = 0.35
+        self.x2 = 15.0
         self.R = 73.  # Output consumption
         self.hybrid_state = self.PU0D0
 
@@ -92,7 +92,7 @@ class DCDCBoostConverterEnv(gym.Env):
         self.R = R
         self.dist += self.get_dist(nstate)
 
-        return nstate, reward, terminated, False, self._get_info()
+        return self._get_obs(), reward, terminated, False, self._get_info()
 
     def step_from(self, state, action):
         nstate = self._step(state, action)
@@ -112,20 +112,21 @@ class DCDCBoostConverterEnv(gym.Env):
             # on
             if action == 1:
                 self.hybrid_state = self.PD1U1
-                x1 += self.h * (-RL * x1 / L + vs / L) / s
-                x2 += self.h * (-x2 / Co * R) / s
+                x1 += self.h * ((((-RL / L) * x1) + (vs / L)) / s)
+                x2 += self.h * ((-(1.0 / (Co * R)) * x2) / s)
 
             # off
             elif action == 0 and x1 > 0:
                 self.hybrid_state = self.PD1U0
-                x1 += self.h * (-RL * x1 / L + -x2 / L + vs / L) / s
-                x2 += self.h * (x1 / Co + -x2 / Co * R) / s
+                x1 += self.h * (((-RL / L) * x1 + (-1.0 / L) * x2 + (vs / L)) / s)
+                x1 = max(x1, 0)
+                x2 += self.h * (((1.0 / Co) * x1 + (-1.0 / (Co * R)) * x2) / s)
 
             # off but x1 is negative
             elif action == 0 and x1 <= 0:
                 self.hybrid_state = self.PU0D0
                 x1 += 0
-                x2 += self.h * (-x2 / Co * R) / s
+                x2 += self.h * (((-1.0 / (Co * R)) * x2) / s)
 
         return (x1, x2, R)
 
@@ -139,7 +140,7 @@ class DCDCBoostConverterEnv(gym.Env):
         return -self.get_dist(state)
 
     def _get_obs(self):
-        return [self.x1, self.x2, self.R]
+        return np.array([self.x1, self.x2, self.R], dtype=np.float32)
 
     def _get_info(self):
         return { 'hybrid_state': self.hybrid_state }
