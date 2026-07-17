@@ -4,7 +4,7 @@ build-backend = 'hatchling.build'
 
 [project]
 name = "uppaal-gym"
-version = "1.0.0"
+version = "1.0.1"
 authors = [
   { name="Andreas Holck Høeg-Petersen", email="andreashhpetersen@me.com" },
 ]
